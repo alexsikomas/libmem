@@ -1,5 +1,4 @@
-#include "bump.h"
-#include "memutils.h"
+#include "mem.h"
 
 Bump bump_init(size_t cap, size_t obj_size) {
     assert(cap > 0 && obj_size > 0);

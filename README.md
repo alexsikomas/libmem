@@ -17,6 +17,10 @@ The following allocators are provided:
 * Bump -- for shared lifetimes of same sized data, really should be the same type of data but this is not enforced
 * Pool -- like bump but featuring induvidual free operation via a free list
 
+## Building
+
 Nix users can activate the direnv and build via ./build.sh
 
-Users of other distros only require the GNU C++ compiler, g++, then just run ./build.sh
+Users of other distros only require the GNU C++ compiler, g++, then just run ./build.sh. You really also need ar but this is a dependency of the compiler under binutils so most users should be fine with just downloading g++.
+
+Running the script provides you with a libmem.a file within the build directory.

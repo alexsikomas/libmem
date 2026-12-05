@@ -1,5 +1,4 @@
-#include "memutils.h"
-#include "arena.h"
+#include "mem.h"
 
 Arena arena_init(size_t cap) {
     assert(cap > 0);
