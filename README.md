@@ -24,3 +24,8 @@ Nix users can activate the direnv and build via ./build.sh
 Users of other distros only require the GNU C++ compiler, g++, then just run ./build.sh. You really also need ar but this is a dependency of the compiler under binutils so most users should be fine with just downloading g++.
 
 Running the script provides you with a libmem.a file within the build directory.
+
+## Notes
+Further reading can be found here:
+* [GingerBill Memory Allocation](https://www.gingerbill.org/series/memory-allocation-strategies/)
+* [Buddy Allocator](https://grimoire.carcano.ch/blog/memory-management-the-buddy-allocator/)

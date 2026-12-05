@@ -1,0 +1,9 @@
+# Formatting used by clangd (eglot-format-buffer) and clang-format.
+# Inherits LLVM defaults, but indents with 4 spaces.
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: false
