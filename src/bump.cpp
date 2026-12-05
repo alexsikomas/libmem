@@ -1,17 +1,17 @@
 #include "mem.h"
 
-Bump bump_init(size_t cap, size_t obj_size) {
+Bump bump_init(std::size_t cap, size_t obj_size) {
     assert(cap > 0 && obj_size > 0);
     cap = align_up(cap, obj_size);
 
-    size_t pageSize = (size_t)sysconf(_SC_PAGESIZE);
-    size_t aligned  = (cap + pageSize - 1) & ~(pageSize - 1);
+    std::size_t pageSize = (size_t)sysconf(_SC_PAGESIZE);
+    std::size_t aligned  = (cap + pageSize - 1) & ~(pageSize - 1);
     void* ptr       = mmap(nullptr, aligned, PROT_READ | PROT_WRITE,
                                              MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
     assert(ptr != MAP_FAILED);
 
     return {
-        .start  = (uint8_t*)ptr,
+        .start  = (std::uint8_t*)ptr,
         .cap    = aligned,
         .offset = 0,
     };
@@ -23,7 +23,7 @@ void *bump_alloc(Bump *b) {
     if (b->obj_size > b->cap - b->offset) {
         return NULL;
     }
-    void* ptr = (uint8_t*)b->start + b->offset;
+    void* ptr = (std::uint8_t*)b->start + b->offset;
     b->offset = b->offset + b->obj_size;
     return ptr;
 }

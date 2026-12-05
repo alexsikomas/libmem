@@ -13,7 +13,7 @@ The purpose of libmem is not the greatest surface of compatability between many 
 ## Features
 
 The following allocators are provided:
-* Arena -- grouping different sized data with short lifetimes
+* Arena -- grouping different sized data with short lifetimes (typically)
 * Bump -- for shared lifetimes of same sized data, really should be the same type of data but this is not enforced
 * Pool -- like bump but featuring induvidual free operation via a free list
 
