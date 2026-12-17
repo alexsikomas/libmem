@@ -34,9 +34,14 @@ std::size_t align_up(size_t n, size_t align);
 // -- arena --
 //
 // This is your go to allocator for temporary/scratch
-// buffers. When the lifetime is "I don't care" and the
-// size is "less than the capacity" this is probably the
-// allocator you want.
+// buffers. However, you can also use it to group 
+// allocations by lifetimes.
+//
+// In an arena allocator if you request bytes on a non-aligned
+// memory address we align forward, and give you the aligned
+// address that means the amount we allocated, i.e. the padding,
+// is lost. See the stack allocator for for an allocator that
+// retains that data.
 struct Arena {
     std::uint8_t *start = nullptr;
     std::size_t cap = 0;
@@ -65,6 +70,7 @@ void arena_destroy(Arena &a);
 // I've seen this referred to by different names including:
 // fixed-size linear, single-type arena, non-freeing slab,
 // and of course bump allocator.
+//
 // You can see that this actually looks like a special case
 // of the arena allocator that's because it mostly is!
 // I opted to crete a seperate structure for this to drive
@@ -77,10 +83,37 @@ struct Bump {
 };
 
 // aligns cap to be factor of obj_size and page size
-Bump bump_init(std::size_t cap, std::size_t obj_size);
+Bump bump_init(std::size_t cap, std::size_t obj_size, std::size_t reserved = 4 * GiB);
 // Returns null if out of space
 void *bump_alloc(Bump &b);
 void *bump_resize(Bump &a, std::size_t s);
 
 void bump_clear(Bump &b);
 void bump_destroy(Bump &b);
+
+// -- stack --
+//
+// Really this is an arena but we just make the alignment more
+// obvious, the padding stores the amount of extra bytes we need
+// to align a particular "object" allocation.
+//
+
+struct Stack {
+    std::uint8_t *start = nullptr;
+    std::size_t cap = 0;
+    std::size_t offset = 0;
+    std::size_t reserved = 0;
+};
+
+struct StackHeader {
+    std::size_t padding;
+};
+
+Stack stack_init(std::size_t cap, std::size_t reserved = 4 * GiB);
+void *stack_alloc(Stack &stack, std::size_t s);
+void *stack_alloc(Stack &stack, std::size_t s, std::size_t align);
+void *stack_resize(Stack &stack, std::size_t s);
+void *stack_pop(Stack &stack);
+void stack_clear(Stack &a);
+void stack_destroy(Stack &a);
+
