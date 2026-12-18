@@ -14,6 +14,15 @@
 #include <unistd.h>
 
 // -- memutils --
+
+// shared by every allocator
+struct AllocHeader {
+    std::uint8_t *start = nullptr;
+    std::size_t cap = 0;
+    std::size_t offset = 0;
+    std::size_t reserved = 0;
+};
+
 inline void
 ensure(bool cond,
        const std::source_location l = std::source_location::current())
@@ -30,6 +39,10 @@ constexpr std::size_t GiB = 1024 * MiB;
 // we don't check this is valid but you should
 const std::size_t pageSize = (size_t)sysconf(_SC_PAGESIZE);
 std::size_t align_up(size_t n, size_t align);
+AllocHeader alloc_header(std::size_t cap, std::size_t res);
+void *resize(AllocHeader &header, std::size_t s);
+void clear(AllocHeader &header);
+void destroy(AllocHeader &header);
 
 // -- arena --
 //
@@ -43,10 +56,7 @@ std::size_t align_up(size_t n, size_t align);
 // is lost. See the stack allocator for for an allocator that
 // retains that data.
 struct Arena {
-    std::uint8_t *start = nullptr;
-    std::size_t cap = 0;
-    std::size_t offset = 0;
-    std::size_t reserved = 0;
+    AllocHeader header = {};
 };
 
 // We allocate a page-aligned cap for the arena using virtual
@@ -55,7 +65,7 @@ struct Arena {
 // leads to an operating system interrupt. Then as resize operations
 // are performed we just take from our reserved pool this leads to the
 // benefit of being able to resize without invalidating our current pointers
-Arena arena_init(std::size_t cap, std::size_t reserved = 4 * GiB);
+Arena arena_init(std::size_t cap, std::size_t res = 4 * GiB);
 // Returns null if out of space
 void *arena_alloc(Arena &a, std::size_t s);
 void *arena_alloc(Arena &a, std::size_t s, std::size_t align);
@@ -76,18 +86,15 @@ void arena_destroy(Arena &a);
 // I opted to crete a seperate structure for this to drive
 // home the point that they have different lifetime implications.
 struct Bump {
-    std::uint8_t *start = nullptr;
-    std::size_t cap = 0;
-    std::size_t offset = 0;
+    AllocHeader header = {};
     std::size_t obj_size = 0;
 };
 
 // aligns cap to be factor of obj_size and page size
-Bump bump_init(std::size_t cap, std::size_t obj_size, std::size_t reserved = 4 * GiB);
+Bump bump_init(std::size_t cap, std::size_t obj_size, std::size_t res = 4 * GiB);
 // Returns null if out of space
 void *bump_alloc(Bump &b);
 void *bump_resize(Bump &a, std::size_t s);
-
 void bump_clear(Bump &b);
 void bump_destroy(Bump &b);
 
@@ -99,10 +106,7 @@ void bump_destroy(Bump &b);
 //
 
 struct Stack {
-    std::uint8_t *start = nullptr;
-    std::size_t cap = 0;
-    std::size_t offset = 0;
-    std::size_t reserved = 0;
+    AllocHeader header;
 };
 
 struct StackHeader {
@@ -113,7 +117,7 @@ Stack stack_init(std::size_t cap, std::size_t reserved = 4 * GiB);
 void *stack_alloc(Stack &stack, std::size_t s);
 void *stack_alloc(Stack &stack, std::size_t s, std::size_t align);
 void *stack_resize(Stack &stack, std::size_t s);
-void *stack_pop(Stack &stack);
+void stack_pop(Stack &stack, void *ptr);
 void stack_clear(Stack &a);
 void stack_destroy(Stack &a);
 

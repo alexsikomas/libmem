@@ -1,35 +1,30 @@
 #include "mem.h"
 
-Bump bump_init(std::size_t cap, size_t obj_size) {
-    assert(cap > 0 && obj_size > 0);
-    cap = align_up(cap, obj_size);
-
-    std::size_t pageSize = (size_t)sysconf(_SC_PAGESIZE);
-    std::size_t aligned = (cap + pageSize - 1) & ~(pageSize - 1);
-    void *ptr = mmap(nullptr, aligned, PROT_READ | PROT_WRITE,
-                     MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
-    assert(ptr != MAP_FAILED);
-
+Bump bump_init(std::size_t cap, size_t obj_size, std::size_t res) {
+    assert(obj_size > 0);
     return {
-        .start = (std::uint8_t *)ptr,
-        .cap = aligned,
-        .offset = 0,
+        .header = alloc_header(cap, res),
+        .obj_size = obj_size
     };
 }
 
 void *bump_alloc(Bump &b) {
-    if (b.obj_size > b.cap - b.offset) {
+    if (b.obj_size > b.header.cap - b.header.offset) {
         return NULL;
     }
-    void *ptr = (std::uint8_t *)b.start + b.offset;
-    b.offset = b.offset + b.obj_size;
+    void *ptr = (std::uint8_t *)b.header.start + b.header.offset;
+    b.header.offset = b.header.offset + b.obj_size;
     return ptr;
 }
 
-void bump_clear(Bump &b) { b.offset = 0; }
+void *bump_resize(Bump &a, std::size_t s) {
+    return resize(a.header, s);
+}
+
+void bump_clear(Bump &b) {
+    clear(b.header);
+}
 
 void bump_destroy(Bump &b) {
-    if (b.start)
-        munmap(b.start, b.cap);
-    b = {};
+    destroy(b.header);
 }
